@@ -166,7 +166,8 @@ func (s *Server) publishSkippedMount(target string) {
 // does is resolved.
 //
 // This returns an error if any directory above the path, before or after it is
-// resolved, could be modified by the user containers run as.
+// resolved, could be modified by the user containers run as, unless that check
+// is turned off with skip_mount_parent_checks.
 func resolveMountPath(p string, containerUid int) (string, error) {
 	p = filepath.Clean(p)
 	if !filepath.IsAbs(p) {
@@ -192,6 +193,9 @@ func resolveMountPath(p string, containerUid int) (string, error) {
 		}
 	}
 
+	if config.Get().SkipMountParentChecks {
+		return resolved, nil
+	}
 	for _, v := range []string{p, resolved} {
 		if err := checkMountPathParents(v, containerUid); err != nil {
 			return "", err

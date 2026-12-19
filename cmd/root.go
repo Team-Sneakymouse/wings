@@ -136,6 +136,10 @@ func rootCmdRun(cmd *cobra.Command, _ []string) {
 		}
 	}
 
+	if config.Get().SkipMountParentChecks {
+		log.Warn("running with skip_mount_parent_checks: directories above custom mount sources are not checked for being writable by servers")
+	}
+
 	if err := config.ConfigureTimezone(); err != nil {
 		log.WithField("error", err).Fatal("failed to detect system timezone or use supplied configuration value")
 		return

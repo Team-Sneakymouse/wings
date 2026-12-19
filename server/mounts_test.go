@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -191,6 +192,46 @@ func TestCustomMountsResolveAllowedMounts(t *testing.T) {
 			t.Fatalf("expected an allowed mount beneath a writable directory to be ignored, got %s", got)
 		}
 	})
+}
+
+// skip_mount_parent_checks only turns off the parent directory checks. Symlinks
+// are still resolved and checked against the allowed mount points.
+func TestCustomMountsSkipMountParentChecks(t *testing.T) {
+	tests := []struct {
+		source string
+		skip   bool
+		want   string
+	}{
+		{source: "volumes/mnt/shared/maps", skip: false, want: ""},
+		{source: "volumes/mnt/shared/maps", skip: true, want: "volumes/mnt/shared/maps"},
+		{source: "volumes/mnt/shared/link", skip: true, want: ""},
+		{source: "volumes/outside", skip: true, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(fmt.Sprintf("%s skip=%t", tt.source, tt.skip), func(t *testing.T) {
+			root := setupMountTest(t, "volumes/mnt")
+			mkdirs(t, root, "volumes/mnt/shared/maps", "volumes/outside")
+			symlink(t, filepath.Join(root, "volumes", "outside"), filepath.Join(root, "volumes", "mnt", "shared", "link"))
+			// Both the allowed mount point and the source are beneath a writable directory.
+			for _, d := range []string{"volumes", "volumes/mnt/shared"} {
+				if err := os.Chmod(filepath.Join(root, d), 0o775); err != nil {
+					t.Fatal(err)
+				}
+			}
+			config.Update(func(c *config.Configuration) {
+				c.SkipMountParentChecks = tt.skip
+			})
+
+			want := ""
+			if tt.want != "" {
+				want = filepath.Join(root, tt.want)
+			}
+			if got := mountSource(t, filepath.Join(root, tt.source)); got != want {
+				t.Fatalf("expected source to be mounted as %q, got %q", want, got)
+			}
+		})
+	}
 }
 
 // Resolving the allowed mounts touches the filesystem, which can block on a

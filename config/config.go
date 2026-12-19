@@ -405,6 +405,13 @@ type Configuration struct {
 	// This is required to have the "Server Mounts" feature work properly.
 	AllowedMounts []string `json:"-" yaml:"allowed_mounts"`
 
+	// SkipMountParentChecks turns off the check that no directory above a custom
+	// mount source, or above an allowed mount point, is owned by the user servers
+	// run as or writable by users other than its owner. Symlinks are still
+	// resolved and checked against the allowed mount points. Only enable this if
+	// servers cannot write to the directories above your mount sources.
+	SkipMountParentChecks bool `json:"-" yaml:"skip_mount_parent_checks"`
+
 	SearchRecursion SearchRecursion `yaml:"Search"`
 	// BlockBaseDirMount indicates whether mounting to /home/container is blocked.
 	// If true, mounting to /home/container is blocked.
